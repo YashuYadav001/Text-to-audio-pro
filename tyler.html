@@ -1,0 +1,614 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Text to Audio Pro</title>
+
+<style>
+  * {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: "Poppins", sans-serif;
+  }
+
+  :root {
+    --bg-primary: linear-gradient(120deg, #e0f2ff, #ffffff);
+    --bg-secondary: #ffffff;
+    --text-primary: #222;
+    --text-secondary: #555;
+    --border-color: #ccc;
+    --input-bg: #f9f9f9;
+    --shadow: rgba(0, 0, 0, 0.1);
+    --shadow-md: rgba(0, 0, 0, 0.15);
+    --accent: #007bff;
+    --accent-hover: #0056b3;
+    --card-hover: #f3f3f3;
+  }
+
+  [data-theme="dark"] {
+    --bg-primary: linear-gradient(120deg, #0f172a, #1e293b);
+    --bg-secondary: #1e293b;
+    --text-primary: #e2e8f0;
+    --text-secondary: #94a3b8;
+    --border-color: #334155;
+    --input-bg: #0f172a;
+    --shadow: rgba(0, 0, 0, 0.3);
+    --shadow-md: rgba(0, 0, 0, 0.4);
+    --accent: #3b82f6;
+    --accent-hover: #2563eb;
+    --card-hover: #334155;
+  }
+
+  body {
+    background: var(--bg-primary);
+    color: var(--text-primary);
+    min-height: 100vh;
+    transition: background 0.3s ease, color 0.3s ease;
+  }
+
+  header {
+    position: fixed;
+    top: 0;
+    width: 100%;
+    background: var(--bg-secondary);
+    box-shadow: 0 2px 12px var(--shadow);
+    padding: 12px 25px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    z-index: 10;
+    transition: background 0.3s ease;
+  }
+
+  header img {
+    height: 55px;
+  }
+
+  .header-right {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+  }
+
+  .text {
+    font-weight: 600;
+    font-size: 1.2rem;
+  }
+
+  .theme-toggle {
+    background: var(--input-bg);
+    border: 2px solid var(--border-color);
+    border-radius: 25px;
+    padding: 6px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    transition: 0.3s;
+    position: relative;
+    width: 60px;
+    height: 32px;
+  }
+
+  .theme-toggle:hover {
+    border-color: var(--accent);
+  }
+
+  .theme-indicator {
+    position: absolute;
+    width: 22px;
+    height: 22px;
+    background: var(--accent);
+    border-radius: 50%;
+    transition: transform 0.3s ease;
+    transform: translateX(2px);
+  }
+
+  [data-theme="dark"] .theme-indicator {
+    transform: translateX(30px);
+  }
+
+  .theme-icon {
+    font-size: 1rem;
+    z-index: 1;
+  }
+
+  .menu-btn {
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    padding: 9px 16px;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: 0.3s;
+  }
+
+  .menu-btn:hover {
+    background: var(--accent-hover);
+  }
+
+  .popup {
+    position: absolute;
+    top: 70px;
+    right: 10px;
+    background: var(--bg-secondary);
+    border-radius: 12px;
+    box-shadow: 0 4px 15px var(--shadow-md);
+    width: 220px;
+    padding: 15px;
+    opacity: 0;
+    pointer-events: none;
+    transform: translateY(-10px);
+    transition: all 0.3s ease;
+  }
+
+  .popup.show {
+    opacity: 1;
+    pointer-events: auto;
+    transform: translateY(0);
+  }
+
+  .popup a {
+    display: block;
+    color: var(--accent);
+    text-decoration: none;
+    margin: 10px 0;
+    padding: 8px;
+    border-radius: 8px;
+    transition: 0.3s;
+    text-align: center;
+  }
+
+  .popup a:hover {
+    background: var(--card-hover);
+  }
+
+  main {
+    margin-top: 100px;
+    text-align: center;
+    padding: 20px;
+  }
+
+  main h1 {
+    font-size: 2rem;
+    font-weight: 700;
+    margin-bottom: 8px;
+  }
+
+  main p {
+    color: var(--text-secondary);
+    margin-bottom: 25px;
+  }
+
+  .tts-container {
+    background: var(--bg-secondary);
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 30px;
+    border-radius: 15px;
+    box-shadow: 0 6px 20px var(--shadow);
+    transition: background 0.3s ease;
+  }
+
+  textarea {
+    width: 100%;
+    height: 130px;
+    padding: 15px;
+    border: 1px solid var(--border-color);
+    border-radius: 10px;
+    font-size: 1rem;
+    resize: none;
+    transition: 0.3s;
+    background: var(--input-bg);
+    color: var(--text-primary);
+  }
+
+  textarea:focus {
+    border-color: var(--accent);
+    outline: none;
+  }
+
+  .voice-section {
+    margin-top: 25px;
+  }
+
+  .voice-section h3 {
+    font-size: 1.1rem;
+    margin-bottom: 15px;
+    text-align: left;
+    color: var(--text-primary);
+  }
+
+  .voice-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+
+  .voice-card {
+    background: var(--input-bg);
+    border: 2px solid var(--border-color);
+    border-radius: 12px;
+    padding: 20px 15px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    text-align: center;
+    position: relative;
+  }
+
+  .voice-card:hover {
+    border-color: var(--accent);
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px var(--shadow-md);
+  }
+
+  .voice-card.selected {
+    border-color: var(--accent);
+    background: var(--accent);
+    color: white;
+  }
+
+  .voice-card .icon {
+    font-size: 2rem;
+    margin-bottom: 8px;
+    display: block;
+  }
+
+  .voice-card .label {
+    font-size: 0.9rem;
+    font-weight: 500;
+  }
+
+  .voice-card .desc {
+    font-size: 0.75rem;
+    opacity: 0.7;
+    margin-top: 4px;
+  }
+
+  .btn-group {
+    margin-top: 25px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 15px;
+  }
+
+  button.action-btn {
+    background: var(--accent);
+    color: white;
+    border: none;
+    padding: 12px 25px;
+    border-radius: 10px;
+    cursor: pointer;
+    font-size: 1rem;
+    transition: 0.3s;
+  }
+
+  button.action-btn:hover {
+    background: var(--accent-hover);
+    transform: translateY(-1px);
+  }
+
+  button.action-btn:active {
+    transform: translateY(0);
+  }
+
+  .progress-bar {
+    width: 100%;
+    height: 6px;
+    background: var(--input-bg);
+    border-radius: 4px;
+    margin-top: 20px;
+    overflow: hidden;
+  }
+
+  .progress {
+    width: 0%;
+    height: 100%;
+    background: var(--accent);
+    transition: width 0.1s linear;
+  }
+
+  audio {
+    margin-top: 15px;
+    width: 100%;
+  }
+
+  .loading {
+    color: var(--text-secondary);
+    font-size: 0.9rem;
+    margin-top: 10px;
+  }
+
+  @media (max-width: 600px) {
+    .tts-container {
+      padding: 20px;
+      margin: 15px;
+    }
+
+    main h1 {
+      font-size: 1.6rem;
+    }
+
+    .voice-grid {
+      grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+    }
+
+    .header-right {
+      gap: 8px;
+    }
+
+    .text {
+      display: none;
+    }
+  }
+</style>
+</head>
+
+<body>
+<header>
+  <img src="Logo.png" alt="Logo" />
+  <div class="header-right">
+    <p class="text">Text to Audio Pro</p>
+    <div class="theme-toggle" id="themeToggle">
+      <span class="theme-icon">☀️</span>
+      <span class="theme-icon">🌙</span>
+      <div class="theme-indicator"></div>
+    </div>
+    <button class="menu-btn" id="menuBtn">🜲 Owners</button>
+    <div class="popup" id="popup">
+      <a href="https://www.instagram.com/real_yash_07/" target="_blank">🗡 Yash Rao</a>
+      <a href="https://www.instagram.com/nishant_choudhary_118/" target="_blank">✮ Nishant Choudhary</a>
+    </div>
+  </div>
+</header>
+
+<main>
+  <h1>Text to Audio Converter</h1>
+  <p>Type any text below, choose a voice, and generate downloadable audio instantly.</p>
+
+  <div class="tts-container">
+    <textarea id="textInput" placeholder="Enter your text here..."></textarea>
+
+    <div class="voice-section">
+      <h3>Select Voice Style</h3>
+      <div class="loading" id="loadingVoices">Loading voices...</div>
+      <div class="voice-grid" id="voiceGrid"></div>
+    </div>
+
+    <div class="btn-group">
+      <button class="action-btn" id="speakBtn">🎙️ Speak</button>
+      <button class="action-btn" id="stopBtn">⏹ Stop</button>
+      <button class="action-btn" id="downloadBtn">⬇️ Download Audio</button>
+    </div>
+
+    <div class="progress-bar"><div class="progress" id="progress"></div></div>
+    <audio id="audioPlayer" controls style="display:none;"></audio>
+  </div>
+</main>
+
+<script>
+  // Theme Toggle
+  const themeToggle = document.getElementById("themeToggle");
+  const html = document.documentElement;
+  
+  const savedTheme = localStorage.getItem("theme") || "light";
+  html.setAttribute("data-theme", savedTheme);
+  
+  themeToggle.addEventListener("click", () => {
+    const currentTheme = html.getAttribute("data-theme");
+    const newTheme = currentTheme === "light" ? "dark" : "light";
+    html.setAttribute("data-theme", newTheme);
+    localStorage.setItem("theme", newTheme);
+  });
+
+  // Popup Menu
+  const menuBtn = document.getElementById("menuBtn");
+  const popup = document.getElementById("popup");
+  menuBtn.addEventListener("click", () => popup.classList.toggle("show"));
+  window.addEventListener("click", (e) => {
+    if (!popup.contains(e.target) && e.target !== menuBtn) popup.classList.remove("show");
+  });
+
+  // Voice Management
+  const voiceGrid = document.getElementById("voiceGrid");
+  const loadingVoices = document.getElementById("loadingVoices");
+  const textInput = document.getElementById("textInput");
+  const speakBtn = document.getElementById("speakBtn");
+  const stopBtn = document.getElementById("stopBtn");
+  const downloadBtn = document.getElementById("downloadBtn");
+  const progress = document.getElementById("progress");
+  const audioPlayer = document.getElementById("audioPlayer");
+
+  let voices = [];
+  let selectedVoice = null;
+  let synth = window.speechSynthesis;
+  let utterance = null;
+  let mediaRecorder = null;
+  let audioChunks = [];
+
+  // Voice icons based on gender and language
+  function getVoiceIcon(voice) {
+    const name = voice.name.toLowerCase();
+    const lang = voice.lang.toLowerCase();
+    
+    if (name.includes('robot') || name.includes('machine')) return '🤖';
+    if (name.includes('child') || name.includes('kid')) return '🧒';
+    if (lang.includes('ja') || lang.includes('japanese')) return '🎌';
+    if (lang.includes('zh') || lang.includes('chinese')) return '🇨🇳';
+    if (lang.includes('fr') || lang.includes('french')) return '🇫🇷';
+    if (lang.includes('de') || lang.includes('german')) return '🇩🇪';
+    if (lang.includes('es') || lang.includes('spanish')) return '🇪🇸';
+    if (lang.includes('it') || lang.includes('italian')) return '🇮🇹';
+    if (lang.includes('ru') || lang.includes('russian')) return '🇷🇺';
+    if (lang.includes('ar') || lang.includes('arabic')) return '🇸🇦';
+    if (lang.includes('hi') || lang.includes('hindi')) return '🇮🇳';
+    
+    // Gender-based icons
+    if (name.includes('female') || name.includes('woman') || name.includes('samantha') || 
+        name.includes('victoria') || name.includes('karen') || name.includes('moira')) {
+      return '👩';
+    }
+    
+    return '👨'; // Default male
+  }
+
+  function getVoiceDescription(voice) {
+    const lang = voice.lang.split('-')[0].toUpperCase();
+    const isLocal = voice.localService ? 'Local' : 'Cloud';
+    return `${lang} • ${isLocal}`;
+  }
+
+  function loadVoices() {
+    voices = synth.getVoices();
+    
+    if (voices.length === 0) {
+      setTimeout(loadVoices, 100);
+      return;
+    }
+
+    loadingVoices.style.display = 'none';
+    
+    // Filter and organize voices
+    const englishVoices = voices.filter(v => v.lang.startsWith('en'));
+    const otherVoices = voices.filter(v => !v.lang.startsWith('en'));
+    
+    // Prioritize English voices, then others
+    const sortedVoices = [...englishVoices, ...otherVoices].slice(0, 30);
+    
+    voiceGrid.innerHTML = '';
+    
+    sortedVoices.forEach((voice, index) => {
+      const card = document.createElement('div');
+      card.className = 'voice-card';
+      if (index === 0) {
+        card.classList.add('selected');
+        selectedVoice = voice;
+      }
+      
+      card.innerHTML = `
+        <span class="icon">${getVoiceIcon(voice)}</span>
+        <div class="label">${voice.name.split(' ').slice(0, 2).join(' ')}</div>
+        <div class="desc">${getVoiceDescription(voice)}</div>
+      `;
+      
+      card.addEventListener('click', () => {
+        document.querySelectorAll('.voice-card').forEach(c => c.classList.remove('selected'));
+        card.classList.add('selected');
+        selectedVoice = voice;
+      });
+      
+      voiceGrid.appendChild(card);
+    });
+  }
+
+  // Load voices
+  if (synth.onvoiceschanged !== undefined) {
+    synth.onvoiceschanged = loadVoices;
+  }
+  loadVoices();
+
+  // Speak Button
+  speakBtn.addEventListener("click", () => {
+    const text = textInput.value.trim();
+    if (!text) return alert("Please enter some text!");
+    if (!selectedVoice) return alert("Please wait for voices to load!");
+
+    synth.cancel();
+    utterance = new SpeechSynthesisUtterance(text);
+    utterance.voice = selectedVoice;
+    utterance.lang = selectedVoice.lang;
+
+    progress.style.width = "0%";
+    let prog = 0;
+    let interval = setInterval(() => {
+      prog += 2;
+      if (prog <= 100) progress.style.width = prog + "%";
+    }, 100);
+
+    utterance.onend = () => {
+      clearInterval(interval);
+      progress.style.width = "100%";
+    };
+    
+    utterance.onerror = (e) => {
+      clearInterval(interval);
+      console.error('Speech error:', e);
+    };
+
+    synth.speak(utterance);
+  });
+
+  // Stop Button
+  stopBtn.addEventListener("click", () => {
+    synth.cancel();
+    progress.style.width = "0%";
+    if (mediaRecorder && mediaRecorder.state === 'recording') {
+      mediaRecorder.stop();
+    }
+  });
+
+  // Download Audio
+  downloadBtn.addEventListener("click", async () => {
+    const text = textInput.value.trim();
+    if (!text) return alert("Please enter text first!");
+    if (!selectedVoice) return alert("Please select a voice!");
+
+    try {
+      // Create audio context
+      const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+      const destination = audioContext.createMediaStreamDestination();
+      
+      // Create utterance
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.voice = selectedVoice;
+      utter.lang = selectedVoice.lang;
+
+      // Setup media recorder
+      mediaRecorder = new MediaRecorder(destination.stream);
+      audioChunks = [];
+
+      mediaRecorder.ondataavailable = (event) => {
+        if (event.data.size > 0) {
+          audioChunks.push(event.data);
+        }
+      };
+
+      mediaRecorder.onstop = () => {
+        const audioBlob = new Blob(audioChunks, { type: 'audio/webm' });
+        const audioUrl = URL.createObjectURL(audioBlob);
+        
+        const a = document.createElement('a');
+        a.href = audioUrl;
+        a.download = `speech_${selectedVoice.name.replace(/\s+/g, '_')}.webm`;
+        a.click();
+        
+        audioPlayer.src = audioUrl;
+        audioPlayer.style.display = "block";
+      };
+
+      // Start recording
+      mediaRecorder.start();
+      
+      // Speak
+      synth.speak(utter);
+      
+      utter.onend = () => {
+        setTimeout(() => {
+          if (mediaRecorder.state === 'recording') {
+            mediaRecorder.stop();
+          }
+        }, 500);
+      };
+
+    } catch (error) {
+      console.error('Download error:', error);
+      alert('Download feature may not be fully supported in your browser. Try the Speak button instead!');
+    }
+  });
+</script>
+</body>
+</html>
